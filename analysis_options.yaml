@@ -1,0 +1,13 @@
+include: package:lints/recommended.yaml
+
+analyzer:
+  errors:
+    # Treat missing returns as errors, not hints.
+    missing_return: error
+
+linter:
+  rules:
+    - always_declare_return_types
+    - avoid_print          # We use Logger instead of print().
+    - prefer_single_quotes
+    - unawaited_futures

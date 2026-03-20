@@ -1,0 +1,28 @@
+name: flutter_mvc
+description: >
+  A Dart CLI tool that scaffolds new Flutter MVC projects from a Git template,
+  renames package identifiers across all platforms, and removes the original
+  Git history — so you start fresh every time.
+version: 1.0.0
+repository: https://github.com/palash-barman/flutter_mvc_cli
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  # Argument parsing (official Dart team package)
+  args: ^2.4.2
+  # Cross-platform path utilities
+  path: ^1.9.0
+
+dev_dependencies:
+  # Test framework
+  test: ^1.24.0
+  # Linting
+  lints: ^3.0.0
+
+# Expose the CLI executable.
+# After `dart pub global activate --source path .` this becomes available
+# on the system PATH as `flutter_mvc`.
+executables:
+  flutter_mvc: flutter_mvc

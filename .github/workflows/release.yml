@@ -1,0 +1,136 @@
+name: Build & Release flutter_mvc
+
+# Trigger: যখনই v* tag push হবে (যেমন v1.0.0)
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  # ── Build on all 3 platforms simultaneously ─────────────────────────────────
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+            artifact_name: flutter_mvc.exe
+            binary_path: bin/flutter_mvc.exe
+
+          - os: macos-latest
+            platform: macos
+            artifact_name: flutter_mvc-macos
+            binary_path: bin/flutter_mvc
+
+          - os: ubuntu-latest
+            platform: linux
+            artifact_name: flutter_mvc-linux
+            binary_path: bin/flutter_mvc
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      # 1. Checkout source code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Setup Dart SDK
+      - name: Setup Dart
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+
+      # 3. Get dependencies
+      - name: Get dependencies
+        run: dart pub get
+
+      # 4. Compile to native executable
+      - name: Compile executable
+        run: dart compile exe bin/flutter_mvc.dart -o ${{ matrix.binary_path }}
+
+      # 5. Upload compiled binary as artifact (used by release job below)
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ matrix.binary_path }}
+
+  # ── Create GitHub Release with all 3 binaries ──────────────────────────────
+  release:
+    needs: build   # Wait for all 3 builds to finish
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write   # Required to create releases
+
+    steps:
+      # Download all built binaries from the build job
+      - name: Download Windows binary
+        uses: actions/download-artifact@v4
+        with:
+          name: flutter_mvc.exe
+          path: dist/windows
+
+      - name: Download macOS binary
+        uses: actions/download-artifact@v4
+        with:
+          name: flutter_mvc-macos
+          path: dist/macos
+
+      - name: Download Linux binary
+        uses: actions/download-artifact@v4
+        with:
+          name: flutter_mvc-linux
+          path: dist/linux
+
+      # Make macOS and Linux binaries executable
+      - name: Set execute permissions
+        run: |
+          chmod +x dist/macos/flutter_mvc
+          chmod +x dist/linux/flutter_mvc
+
+      # Create the GitHub Release and upload all binaries
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: flutter_mvc ${{ github.ref_name }}
+          body: |
+            ## flutter_mvc ${{ github.ref_name }}
+
+            CLI tool to scaffold Flutter Classic MVC projects from [@palash-barman/flutter_classic_mvc](https://github.com/palash-barman/flutter_classic_mvc).
+
+            ### 📥 Download for your platform
+
+            | Platform | File |
+            |---|---|
+            | 🪟 Windows | `flutter_mvc.exe` |
+            | 🍎 macOS   | `flutter_mvc-macos` |
+            | 🐧 Linux   | `flutter_mvc-linux` |
+
+            ### 🚀 Usage after download
+
+            **Windows:**
+            ```
+            flutter_mvc.exe create my_app
+            ```
+
+            **macOS / Linux:**
+            ```bash
+            chmod +x flutter_mvc-macos   # or flutter_mvc-linux
+            ./flutter_mvc-macos create my_app
+            ```
+
+            **Add to PATH (optional, for global use):**
+            ```bash
+            # macOS / Linux — move to /usr/local/bin
+            sudo mv flutter_mvc-macos /usr/local/bin/flutter_mvc
+            flutter_mvc create my_app
+
+            # Windows — move flutter_mvc.exe to a folder in your PATH
+            ```
+          files: |
+            dist/windows/flutter_mvc.exe
+            dist/macos/flutter_mvc
+            dist/linux/flutter_mvc
+          draft: false
+          prerelease: false
